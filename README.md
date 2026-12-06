@@ -123,7 +123,7 @@ p2p-risk-audit-agent/
 
 ## Configuration
 
-`backend/app/config.py` loads environment variables from `.env` in the repository root (`p2p-risk-audit-agent/.env`) or `backend/.env` (with `override=True`).
+`backend/app/config.py` loads environment variables from `.env` in the repository root (`p2p-risk-audit-agent/.env`) or `backend/.env` (with explicit shell environment variables taking precedence).
 
 Copy `.env.example` to `.env` (or `backend/.env`) and configure:
 

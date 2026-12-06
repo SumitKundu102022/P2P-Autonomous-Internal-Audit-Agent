@@ -7,11 +7,11 @@ ROOT_ENV = Path(__file__).resolve().parents[2] / ".env"
 BACKEND_ENV = Path(__file__).resolve().parents[1] / ".env"
 
 if ROOT_ENV.exists():
-    load_dotenv(dotenv_path=ROOT_ENV, override=True)
+    load_dotenv(dotenv_path=ROOT_ENV)
 elif BACKEND_ENV.exists():
-    load_dotenv(dotenv_path=BACKEND_ENV, override=True)
+    load_dotenv(dotenv_path=BACKEND_ENV)
 else:
-    load_dotenv(override=True)
+    load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/p2p_audit")
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "").strip()
