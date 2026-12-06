@@ -1,4 +1,7 @@
 import json
+import logging
+import os
+from contextlib import asynccontextmanager
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from fastapi import FastAPI, HTTPException
@@ -9,18 +12,43 @@ from google.api_core.exceptions import NotFound, ResourceExhausted
 from app.config import DATABASE_URL
 from app.ml.anomaly_model import detect_ml_anomalies
 from app.agent.audit_graph import MODEL_CANDIDATES, build_audit_agent
+from app.agent.rag_ingest import ensure_policies_ingested
 from app.reports.pdf_exporter import generate_audit_memo_pdf
 
-app = FastAPI(title="P2P Autonomous Internal Audit & Risk Agent")
+logger = logging.getLogger(__name__)
+
+
+def _parse_allowed_origins() -> list[str]:
+    raw = os.getenv("ALLOWED_ORIGINS", "*").strip()
+    if not raw or raw == "*":
+        return ["*"]
+    return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        ensure_policies_ingested()
+    except Exception as exc:
+        logger.warning("Skipping automatic policy ingestion on startup: %s", exc)
+    yield
+
+
+app = FastAPI(title="P2P Autonomous Internal Audit & Risk Agent", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_parse_allowed_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 audit_agent = build_audit_agent()
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
 
 
 def run_sql_controls() -> list[dict]:

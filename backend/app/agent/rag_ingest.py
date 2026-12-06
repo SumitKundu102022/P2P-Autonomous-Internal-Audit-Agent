@@ -49,3 +49,9 @@ def get_policy_vectorstore() -> Chroma:
         embedding_function=get_embeddings(),
         persist_directory=CHROMA_DIR,
     )
+
+
+def ensure_policies_ingested() -> None:
+    store = get_policy_vectorstore()
+    if store._collection.count() == 0:
+        ingest_policies()

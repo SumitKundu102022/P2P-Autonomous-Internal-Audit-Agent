@@ -142,6 +142,8 @@ GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite
 | `GOOGLE_API_KEY` | Yes | — | Google Gemini API key for embeddings (`models/gemini-embedding-001`) and LLM inference |
 | `GEMINI_MODEL` | No | `gemini-4-hydrogen` | Primary Gemini model tried first in `assess_risk_node` |
 | `GEMINI_FALLBACK_MODEL` | No | `gemini-3.5-flash-lite` | Comma-separated fallback model(s) used on quota exhaustion, unavailability, or schema parse failure |
+| `ALLOWED_ORIGINS` | No | `*` | Comma-separated CORS origins allowed by FastAPI (e.g., `https://your-app.vercel.app,http://localhost:5173`) |
+| `VITE_API_BASE_URL` | No (Frontend) | `http://127.0.0.1:8000` | Backend API base URL injected at build time on Vercel |
 
 ---
 
@@ -195,10 +197,19 @@ Open `http://localhost:5173` in your browser and click **Run Full Audit**.
 
 ---
 
+## Deployment (Vercel + Render / Docker)
+
+- **Frontend (Vercel):** Set Root Directory to `frontend`, Build Command `npm run build`, Output Directory `dist`, and environment variable `VITE_API_BASE_URL=https://<your-backend-url>`.
+- **Backend (Render Blueprint via `render.yaml`):** Uses `rootDir: backend`, `GET /health` check, and automatic ChromaDB policy ingestion on startup if the collection is empty. Configure `DATABASE_URL` (e.g., Neon or Render Postgres), `GOOGLE_API_KEY`, and `ALLOWED_ORIGINS=https://<your-app>.vercel.app`.
+- **Backend (Docker):** Build and run from `backend/Dockerfile` (`docker build -t p2p-audit-backend ./backend`).
+
+---
+
 ## API Reference
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
+| `GET` | `/health` | Health check endpoint returning `{"status": "ok"}` |
 | `POST` | `/audit/run` | Runs SQL controls + Isolation Forest/SHAP + LangGraph RAG on un-audited flagged invoices; returns `{"status": "completed", "findings_processed": <int>, "skipped_existing": <int>}` |
 | `GET` | `/audit/findings` | Returns all persisted findings joined with invoice, vendor, and `agent_audit_logs` metadata ordered by `created_at DESC, finding_id DESC` |
 | `GET` | `/audit/report/{finding_id}/pdf` | Streams an `application/pdf` executive audit memo for the specified finding |

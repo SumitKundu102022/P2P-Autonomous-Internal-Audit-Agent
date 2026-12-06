@@ -29,9 +29,7 @@ export interface AuditFinding {
   created_at?: string;
 }
 
-const API_BASE =
-  (import.meta as ImportMeta & { env: { VITE_API_BASE_URL?: string } }).env
-    .VITE_API_BASE_URL || "http://127.0.0.1:8000";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 
 export default function App() {
   const [findings, setFindings] = useState<AuditFinding[]>([]);
